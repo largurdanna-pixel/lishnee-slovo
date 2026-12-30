@@ -310,39 +310,6 @@ var BANK = [{"id":"q001","level":1,"type":"semantic","category":"фрукты","
 (function(){
   'use strict';
 
-  // Звук 7 из Pinterest-пина: короткий эффект на новую четвёрку.
-  var SOUND7_B64 = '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g9tq8qfc37Oo2Daq2jE6tHQpJ3BcISZaSZ1MpIamfNR3uaGK2GuD4Ti29UOm6qjUCMVEq4LYXNvnX3AyGOVUqhDXh0LtOoejzgYEkrFy+Oku6kQ9RQm6HBUziU86xFJ5PtFkHh3Z9v////2KjQQhID4wbxoJ4+YO8Yj8hqGT1MWtJCUlRloik5QgFhCWtiQtQDQfVqqpMlPjBJQyCPxKYWB8Xy0bGDjBlAhrl76AMDhhabG48PFUa1KqgncvWHitcgQEuVbQ8skAqGZXXnqpCWIKfx4XoagwY8tHSh2hwdicteL/+3LEPgOSCgz6AB2eQHmAKYwACb4EBKMyoY4P6pMcltawoWlaE1X1b8SS/////////8WrYFV1qq1aVx+xL8qtdp3dvlnGWUUAACSX/////////nVz4ifUuerQsYs6Ve0KTvW8etwc+dXQ6sOS///KV8M+hspUMb5jOvzGqVlygLfQFPxydFFeLv/P8b/BnXNgukxBTUU0LjEgKGFscGhhIDApVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7cMR5A4RoA0JgAEAwmyflDAAKP1VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQAABJf5TFMFBAwh4g5KVoqHJaaoiz///+myv/tESqp///IlVVSqTEFNRTQuMSAoYWxwaGEgMCmqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqr/+3LEgAPEpQ6kYABT+AAANIAAAASqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqg==';
-
-  var sound7Buffer = null;
-
-  function loadSound7() {
-    var c = getAudio();
-    if (!c) return;
-    try {
-      var bin = atob(SOUND7_B64);
-      var bytes = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      c.decodeAudioData(bytes.buffer, function (buf) {
-        sound7Buffer = buf;
-      }, function () {});
-    } catch (e) {}
-  }
-
-  function playSound7() {
-    if (!sound7Buffer) return;
-    var c = getAudio();
-    if (!c) return;
-    if (c.state === 'suspended') {
-      try { var pr = c.resume(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
-    }
-    try {
-      var src = c.createBufferSource();
-      src.buffer = sound7Buffer;
-      src.connect(c.destination);
-      src.start(0);
-    } catch (e) {}
-  }
-
   // ── Состояние и DOM ─────────────────────────────────────────────────────
   var wordsEl  = document.getElementById('words');
   var okNEl    = document.getElementById('okN');
@@ -674,7 +641,6 @@ var BANK = [{"id":"q001","level":1,"type":"semantic","category":"фрукты","
       b.addEventListener('pointerdown', onTap);
       wordsEl.appendChild(b);
     });
-    playSound7();
   }
 
   function onTap(e){
@@ -832,7 +798,6 @@ var BANK = [{"id":"q001","level":1,"type":"semantic","category":"фрукты","
 
   // ── Старт ───────────────────────────────────────────────────────────────
   getAudio();
-  loadSound7();
   applyPalette(palIdx);
   showStart();
 })();
