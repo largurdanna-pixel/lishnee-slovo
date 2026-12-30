@@ -45,13 +45,15 @@
   #hud i{font-style:normal; margin-right:5px;}
   #hud b{font-weight:700; font-variant-numeric:tabular-nums; color:var(--ink);}
   #hud .ok b{color:var(--ink-accent);}
+  #hud .time b{font-variant-numeric:tabular-nums;}
   #hud .dot{opacity:.5;}
   #words{
     flex:1; display:flex; flex-direction:column; justify-content:center;
     gap:clamp(16px,3vh,24px); width:min(560px,100%);
   }
-  .word{
-    appearance:none; -webkit-appearance:none; width:100%; margin:0;
+  #words.dim{opacity:.12; transition:opacity .2s ease;}
+    .word{
+      appearance:none; -webkit-appearance:none; width:100%; margin:0;
     background:linear-gradient(180deg, var(--tile-top) 0%, var(--tile-bot) 100%);
     color:var(--ink);
     border:0; border-radius:clamp(18px,4.6vw,28px);
@@ -116,8 +118,8 @@
   #end.showing .badge{animation:badgePop .55s cubic-bezier(.2,.8,.3,1) both;}
   #end .big{
     font-size:clamp(96px,30vw,168px); font-weight:800; line-height:1;
-    color:#FFF4E7; letter-spacing:-.03em; font-variant-numeric:tabular-nums;
-    text-shadow:0 7px 0 var(--accent), 0 20px 30px rgba(var(--sh),.38);
+    color:var(--ink); letter-spacing:-.03em; font-variant-numeric:tabular-nums;
+        text-shadow:0 7px 0 var(--accent-edge), 0 20px 30px rgba(var(--sh),.22);
   }
   #end .best{margin-top:20px; font-size:clamp(15px,4.2vw,18px); font-weight:600; color:var(--ink-soft);}
   #end .best.rec{color:var(--ink); font-weight:700;}
@@ -142,6 +144,25 @@
     transition:width .25s ease;
   }
 
+
+  #levelBanner{
+    position:fixed; inset:0; z-index:40; display:flex; align-items:center; justify-content:center;
+    background:rgba(74,46,32,.22); opacity:0; transition:opacity .18s ease; pointer-events:none;
+  }
+  #levelBanner[hidden]{display:none;}
+  #levelBanner.showing{opacity:1;}
+  #levelBanner .bannerCard{
+    background:linear-gradient(180deg, var(--tile-top) 0%, var(--tile-bot) 100%);
+    color:var(--ink); border-radius:24px; padding:22px 34px;
+    font-size:clamp(24px,6vw,34px); font-weight:800; letter-spacing:.02em;
+    box-shadow:0 10px 0 var(--tile-edge), 0 14px 30px rgba(var(--sh),.35);
+  }
+  #endMode{font-size:clamp(15px,4.2vw,18px); font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft); margin-bottom:6px;}
+  #endScoreLabel{font-size:clamp(13px,3.6vw,15px); font-weight:600; color:var(--ink-soft); margin-top:6px;}
+  #endLevels{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:14px;}
+  #endLevels span{font-size:13px; font-weight:700; color:var(--ink-soft); background:rgba(var(--sh),.10); border-radius:999px; padding:6px 10px;}
+  .endButtons{display:flex; gap:18px; align-items:center; justify-content:center; margin-top:18px;}
+  .endButtons .exit{padding:10px 22px;}
 
   .exit{
     appearance:none; -webkit-appearance:none; background:none; border:0; cursor:pointer;
@@ -231,7 +252,9 @@
       <span class="ok"><i>верно</i><b id="okN">0</b></span>
       <span class="dot">·</span>
       <span class="bad"><i>неверно</i><b id="badN">0</b></span>
-    </div>
+            <span class="dot">·</span>
+            <span class="time"><i>⏱</i><b id="time">0:00</b></span>
+          </div>
     <div id="bar" aria-hidden="true"><i id="barFill"></i></div>
     <div id="words"></div>
     <button id="exit" class="exit" type="button">Выйти</button>
@@ -246,6 +269,8 @@
       <div id="paletteKnob"><i id="paletteDot"></i></div>
     </div>
   </div>
+
+  <div id="levelBanner" hidden><div class="bannerCard"><div id="levelBannerText">Уровень 2</div></div></div>
 
   <div id="end" hidden>
     <svg class="badge" viewBox="0 0 300 300" aria-hidden="true">
@@ -266,47 +291,130 @@
       <rect x="48" y="20" width="9" height="9" rx="2" fill="#FFF4E7" opacity=".7" transform="rotate(24 52 24)"/>
       <rect x="250" y="40" width="8" height="8" rx="2" fill="#FFF4E7" opacity=".7" transform="rotate(-18 254 44)"/>
     </svg>
-    <div class="big" id="endScore">0</div>
-    <div class="best" id="endBest">Лучший результат: 0</div>
-    <div class="small" id="endSmall">верно 0 · неверно 0</div>
-    <div class="hint">тапни, чтобы начать заново</div>
-    <button id="exitEnd" class="exit exit-end" type="button">Выйти</button>
+    <div class="endMode" id="endMode">Игра пройдена</div>
+        <div class="big" id="endScore">0</div>
+        <div class="endLabel" id="endScoreLabel">пройдено из 35</div>
+        <div class="best" id="endBest">Лучшая серия: 0 · Лучшее время: 0:00</div>
+        <div class="small" id="endSmall">верно 0 · неверно 0 · осталось 35</div>
+        <div class="endLevels" id="endLevels"></div>
+        <div class="hint"></div>
+        <div class="endButtons">
+          <button id="restartEnd" class="exit" type="button">Заново</button>
+          <button id="exitEnd" class="exit" type="button">В начало</button>
+        </div>
   </div>
 
 <script>
+var BANK = [{"id":"q001","level":1,"type":"semantic","category":"фрукты","w":["стул","яблоко","апельсин","банан"],"odd":"стул"},{"id":"q002","level":1,"type":"semantic","category":"фрукты","w":["банан","груша","стул","яблоко"],"odd":"стул"},{"id":"q003","level":1,"type":"semantic","category":"фрукты","w":["стул","яблоко","персик","банан"],"odd":"стул"},{"id":"q004","level":1,"type":"semantic","category":"фрукты","w":["груша","яблоко","стул","апельсин"],"odd":"стул"},{"id":"q005","level":1,"type":"semantic","category":"фрукты","w":["яблоко","апельсин","стул","персик"],"odd":"стул"},{"id":"q006","level":1,"type":"semantic","category":"овощи","w":["стул","свёкла","огурец","морковь"],"odd":"стул"},{"id":"q007","level":1,"type":"semantic","category":"овощи","w":["стул","огурец","морковь","капуста"],"odd":"стул"},{"id":"q008","level":1,"type":"semantic","category":"овощи","w":["морковь","репа","стул","огурец"],"odd":"стул"},{"id":"q009","level":1,"type":"semantic","category":"овощи","w":["морковь","свёкла","капуста","стул"],"odd":"стул"},{"id":"q010","level":1,"type":"semantic","category":"овощи","w":["стул","репа","свёкла","морковь"],"odd":"стул"},{"id":"q011","level":1,"type":"semantic","category":"животные","w":["кошка","собака","лиса","стул"],"odd":"стул"},{"id":"q012","level":1,"type":"semantic","category":"животные","w":["кошка","волк","собака","стул"],"odd":"стул"},{"id":"q013","level":1,"type":"semantic","category":"животные","w":["стул","кошка","собака","медведь"],"odd":"стул"},{"id":"q014","level":1,"type":"semantic","category":"животные","w":["лиса","стул","волк","кошка"],"odd":"стул"},{"id":"q015","level":1,"type":"semantic","category":"животные","w":["стул","медведь","кошка","лиса"],"odd":"стул"},{"id":"q016","level":1,"type":"semantic","category":"мебель","w":["стул","яблоко","диван","шкаф"],"odd":"яблоко"},{"id":"q017","level":1,"type":"semantic","category":"мебель","w":["стул","стол","диван","яблоко"],"odd":"яблоко"},{"id":"q018","level":1,"type":"semantic","category":"мебель","w":["комод","яблоко","стул","диван"],"odd":"яблоко"},{"id":"q019","level":1,"type":"semantic","category":"мебель","w":["шкаф","яблоко","стол","стул"],"odd":"яблоко"},{"id":"q020","level":1,"type":"semantic","category":"мебель","w":["комод","стул","яблоко","шкаф"],"odd":"яблоко"},{"id":"q021","level":1,"type":"semantic","category":"транспорт","w":["автобус","трамвай","яблоко","поезд"],"odd":"яблоко"},{"id":"q022","level":1,"type":"semantic","category":"транспорт","w":["яблоко","самолёт","автобус","поезд"],"odd":"яблоко"},{"id":"q023","level":1,"type":"semantic","category":"транспорт","w":["поезд","яблоко","автобус","корабль"],"odd":"яблоко"},{"id":"q024","level":1,"type":"semantic","category":"транспорт","w":["трамвай","автобус","самолёт","яблоко"],"odd":"яблоко"},{"id":"q025","level":1,"type":"semantic","category":"транспорт","w":["трамвай","корабль","автобус","яблоко"],"odd":"яблоко"},{"id":"q026","level":1,"type":"semantic","category":"цветы","w":["стул","роза","ромашка","тюльпан"],"odd":"стул"},{"id":"q027","level":1,"type":"semantic","category":"цветы","w":["роза","тюльпан","мак","стул"],"odd":"стул"},{"id":"q028","level":1,"type":"semantic","category":"цветы","w":["тюльпан","стул","фиалка","роза"],"odd":"стул"},{"id":"q029","level":1,"type":"semantic","category":"цветы","w":["стул","мак","ромашка","роза"],"odd":"стул"},{"id":"q030","level":1,"type":"semantic","category":"цветы","w":["ромашка","роза","стул","фиалка"],"odd":"стул"},{"id":"q031","level":1,"type":"semantic","category":"инструменты","w":["пила","яблоко","отвёртка","молоток"],"odd":"яблоко"},{"id":"q032","level":1,"type":"semantic","category":"инструменты","w":["отвёртка","нож","яблоко","молоток"],"odd":"яблоко"},{"id":"q033","level":1,"type":"semantic","category":"инструменты","w":["яблоко","молоток","лом","отвёртка"],"odd":"яблоко"},{"id":"q034","level":1,"type":"semantic","category":"инструменты","w":["пила","молоток","яблоко","нож"],"odd":"яблоко"},{"id":"q035","level":1,"type":"semantic","category":"инструменты","w":["яблоко","пила","молоток","лом"],"odd":"яблоко"},{"id":"q036","level":1,"type":"semantic","category":"музыкальные инструменты","w":["гитара","яблоко","скрипка","пианино"],"odd":"яблоко"},{"id":"q037","level":1,"type":"semantic","category":"музыкальные инструменты","w":["гитара","яблоко","флейта","скрипка"],"odd":"яблоко"},{"id":"q038","level":1,"type":"semantic","category":"музыкальные инструменты","w":["балалайка","скрипка","гитара","яблоко"],"odd":"яблоко"},{"id":"q039","level":1,"type":"semantic","category":"музыкальные инструменты","w":["скрипка","флейта","яблоко","пианино"],"odd":"яблоко"},{"id":"q040","level":1,"type":"semantic","category":"музыкальные инструменты","w":["пианино","скрипка","балалайка","яблоко"],"odd":"яблоко"},{"id":"q041","level":1,"type":"semantic","category":"книги","w":["справочник","книга","альбом","яблоко"],"odd":"яблоко"},{"id":"q042","level":1,"type":"semantic","category":"книги","w":["энциклопедия","альбом","яблоко","книга"],"odd":"яблоко"},{"id":"q043","level":1,"type":"semantic","category":"книги","w":["сборник","яблоко","альбом","книга"],"odd":"яблоко"},{"id":"q044","level":1,"type":"semantic","category":"книги","w":["справочник","книга","энциклопедия","яблоко"],"odd":"яблоко"},{"id":"q045","level":1,"type":"semantic","category":"книги","w":["книга","яблоко","справочник","сборник"],"odd":"яблоко"},{"id":"q046","level":1,"type":"semantic","category":"одежда","w":["перчатки","яблоко","шарф","шапка"],"odd":"яблоко"},{"id":"q047","level":1,"type":"semantic","category":"одежда","w":["яблоко","шарф","шапка","куртка"],"odd":"яблоко"},{"id":"q048","level":1,"type":"semantic","category":"одежда","w":["яблоко","шарф","шапка","сапоги"],"odd":"яблоко"},{"id":"q049","level":1,"type":"semantic","category":"одежда","w":["яблоко","куртка","перчатки","шапка"],"odd":"яблоко"},{"id":"q050","level":1,"type":"semantic","category":"одежда","w":["шапка","сапоги","перчатки","яблоко"],"odd":"яблоко"},{"id":"q051","level":2,"type":"semantic","category":"техника","w":["яблоко","холодильник","стиральная машина","пылесос"],"odd":"яблоко"},{"id":"q052","level":2,"type":"semantic","category":"техника","w":["яблоко","пылесос","холодильник","телевизор"],"odd":"яблоко"},{"id":"q053","level":2,"type":"semantic","category":"техника","w":["холодильник","микроволновка","яблоко","пылесос"],"odd":"яблоко"},{"id":"q054","level":2,"type":"semantic","category":"техника","w":["холодильник","телевизор","яблоко","стиральная машина"],"odd":"яблоко"},{"id":"q055","level":2,"type":"semantic","category":"техника","w":["стиральная машина","микроволновка","яблоко","холодильник"],"odd":"яблоко"},{"id":"q056","level":2,"type":"semantic","category":"кухонная утварь","w":["яблоко","чайник","сковорода","кастрюля"],"odd":"яблоко"},{"id":"q057","level":2,"type":"semantic","category":"кухонная утварь","w":["дуршлаг","яблоко","сковорода","кастрюля"],"odd":"яблоко"},{"id":"q058","level":2,"type":"semantic","category":"кухонная утварь","w":["яблоко","разделочная доска","кастрюля","сковорода"],"odd":"яблоко"},{"id":"q059","level":2,"type":"semantic","category":"кухонная утварь","w":["дуршлаг","яблоко","кастрюля","чайник"],"odd":"яблоко"},{"id":"q060","level":2,"type":"semantic","category":"кухонная утварь","w":["яблоко","кастрюля","чайник","разделочная доска"],"odd":"яблоко"},{"id":"q061","level":2,"type":"semantic","category":"игрушки","w":["машинка","конструктор","кукла","яблоко"],"odd":"яблоко"},{"id":"q062","level":2,"type":"semantic","category":"игрушки","w":["яблоко","мяч","кукла","машинка"],"odd":"яблоко"},{"id":"q063","level":2,"type":"semantic","category":"игрушки","w":["кукла","робот","машинка","яблоко"],"odd":"яблоко"},{"id":"q064","level":2,"type":"semantic","category":"игрушки","w":["мяч","конструктор","кукла","яблоко"],"odd":"яблоко"},{"id":"q065","level":2,"type":"semantic","category":"игрушки","w":["кукла","робот","конструктор","яблоко"],"odd":"яблоко"},{"id":"q066","level":2,"type":"semantic","category":"школьные принадлежности","w":["яблоко","тетрадь","карандаш","ручка"],"odd":"яблоко"},{"id":"q067","level":2,"type":"semantic","category":"школьные принадлежности","w":["ластик","карандаш","яблоко","ручка"],"odd":"яблоко"},{"id":"q068","level":2,"type":"semantic","category":"школьные принадлежности","w":["карандаш","ручка","линейка","яблоко"],"odd":"яблоко"},{"id":"q069","level":2,"type":"semantic","category":"школьные принадлежности","w":["тетрадь","ластик","яблоко","ручка"],"odd":"яблоко"},{"id":"q070","level":2,"type":"semantic","category":"школьные принадлежности","w":["яблоко","линейка","тетрадь","ручка"],"odd":"яблоко"},{"id":"q071","level":2,"type":"semantic","category":"птицы","w":["ворона","воробей","яблоко","голубь"],"odd":"яблоко"},{"id":"q072","level":2,"type":"semantic","category":"птицы","w":["ворона","яблоко","сова","воробей"],"odd":"яблоко"},{"id":"q073","level":2,"type":"semantic","category":"птицы","w":["яблоко","ворона","воробей","пингвин"],"odd":"яблоко"},{"id":"q074","level":2,"type":"semantic","category":"птицы","w":["сова","яблоко","голубь","воробей"],"odd":"яблоко"},{"id":"q075","level":2,"type":"semantic","category":"птицы","w":["воробей","голубь","пингвин","яблоко"],"odd":"яблоко"},{"id":"q076","level":2,"type":"semantic","category":"рыбы","w":["золотая рыбка","яблоко","конь","скат"],"odd":"яблоко"},{"id":"q077","level":2,"type":"semantic","category":"рыбы","w":["яблоко","золотая рыбка","конь","акула"],"odd":"яблоко"},{"id":"q078","level":2,"type":"semantic","category":"рыбы","w":["угорь","яблоко","золотая рыбка","конь"],"odd":"яблоко"},{"id":"q079","level":2,"type":"semantic","category":"рыбы","w":["золотая рыбка","акула","яблоко","скат"],"odd":"яблоко"},{"id":"q080","level":2,"type":"semantic","category":"рыбы","w":["золотая рыбка","яблоко","скат","угорь"],"odd":"яблоко"},{"id":"q081","level":2,"type":"semantic","category":"здания","w":["дом","магазин","школа","яблоко"],"odd":"яблоко"},{"id":"q082","level":2,"type":"semantic","category":"здания","w":["дом","больница","яблоко","школа"],"odd":"яблоко"},{"id":"q083","level":2,"type":"semantic","category":"здания","w":["аптека","дом","школа","яблоко"],"odd":"яблоко"},{"id":"q084","level":2,"type":"semantic","category":"здания","w":["яблоко","магазин","дом","больница"],"odd":"яблоко"},{"id":"q085","level":2,"type":"semantic","category":"здания","w":["яблоко","дом","аптека","магазин"],"odd":"яблоко"},{"id":"q086","level":2,"type":"semantic","category":"спортивный инвентарь","w":["яблоко","ракетка","шляпа","мяч"],"odd":"яблоко"},{"id":"q087","level":2,"type":"semantic","category":"спортивный инвентарь","w":["яблоко","мяч","скакалка","ракетка"],"odd":"яблоко"},{"id":"q088","level":2,"type":"semantic","category":"спортивный инвентарь","w":["гантель","ракетка","мяч","яблоко"],"odd":"яблоко"},{"id":"q089","level":2,"type":"semantic","category":"спортивный инвентарь","w":["яблоко","шляпа","скакалка","мяч"],"odd":"яблоко"},{"id":"q090","level":2,"type":"semantic","category":"спортивный инвентарь","w":["яблоко","мяч","гантель","шляпа"],"odd":"яблоко"},{"id":"q091","level":2,"type":"semantic","category":"косметика","w":["тушь","яблоко","крем","помада"],"odd":"яблоко"},{"id":"q092","level":2,"type":"semantic","category":"косметика","w":["помада","тушь","парфюм","яблоко"],"odd":"яблоко"},{"id":"q093","level":2,"type":"semantic","category":"косметика","w":["помада","тушь","тени","яблоко"],"odd":"яблоко"},{"id":"q094","level":2,"type":"semantic","category":"косметика","w":["парфюм","яблоко","помада","крем"],"odd":"яблоко"},{"id":"q095","level":2,"type":"semantic","category":"косметика","w":["тени","помада","яблоко","крем"],"odd":"яблоко"},{"id":"q096","level":2,"type":"semantic","category":"посуда","w":["тарелка","яблоко","чашка","кастрюля"],"odd":"яблоко"},{"id":"q097","level":2,"type":"semantic","category":"посуда","w":["тарелка","ложка","яблоко","чашка"],"odd":"яблоко"},{"id":"q098","level":2,"type":"semantic","category":"посуда","w":["чашка","тарелка","яблоко","вилка"],"odd":"яблоко"},{"id":"q099","level":2,"type":"semantic","category":"посуда","w":["ложка","тарелка","кастрюля","яблоко"],"odd":"яблоко"},{"id":"q100","level":2,"type":"semantic","category":"посуда","w":["тарелка","вилка","яблоко","кастрюля"],"odd":"яблоко"},{"id":"q101","level":3,"type":"semantic","category":"суда","w":["корабль","яблоко","лодка","катер"],"odd":"яблоко"},{"id":"q102","level":3,"type":"semantic","category":"суда","w":["корабль","яблоко","яхта","катер"],"odd":"яблоко"},{"id":"q103","level":3,"type":"semantic","category":"суда","w":["катер","корабль","бусел","яблоко"],"odd":"яблоко"},{"id":"q104","level":3,"type":"semantic","category":"суда","w":["лодка","яхта","яблоко","корабль"],"odd":"яблоко"},{"id":"q105","level":3,"type":"semantic","category":"суда","w":["лодка","корабль","яблоко","бусел"],"odd":"яблоко"},{"id":"q106","level":3,"type":"semantic","category":"насекомые","w":["бабочка","пчела","муравей","яблоко"],"odd":"яблоко"},{"id":"q107","level":3,"type":"semantic","category":"насекомые","w":["муравей","яблоко","стрекоза","пчела"],"odd":"яблоко"},{"id":"q108","level":3,"type":"semantic","category":"насекомые","w":["яблоко","муравей","комар","пчела"],"odd":"яблоко"},{"id":"q109","level":3,"type":"semantic","category":"насекомые","w":["яблоко","бабочка","муравей","стрекоза"],"odd":"яблоко"},{"id":"q110","level":3,"type":"semantic","category":"насекомые","w":["бабочка","муравей","комар","яблоко"],"odd":"яблоко"},{"id":"q111","level":3,"type":"semantic","category":"инструменты для ремонта","w":["отвёртка","молоток","пила","кошка"],"odd":"кошка"},{"id":"q112","level":3,"type":"semantic","category":"инструменты для ремонта","w":["яблоко","молоток","сверло","отвёртка"],"odd":"яблоко"},{"id":"q113","level":3,"type":"semantic","category":"инструменты для ремонта","w":["яблоко","отвёртка","напильник","молоток"],"odd":"яблоко"},{"id":"q114","level":3,"type":"semantic","category":"инструменты для ремонта","w":["пила","яблоко","отвёртка","сверло"],"odd":"яблоко"},{"id":"q115","level":3,"type":"semantic","category":"инструменты для ремонта","w":["пила","яблоко","отвёртка","напильник"],"odd":"яблоко"},{"id":"q116","level":3,"type":"semantic","category":"канцелярия","w":["тетрадь","ручка","кошка","карандаш"],"odd":"кошка"},{"id":"q117","level":3,"type":"semantic","category":"канцелярия","w":["ластик","кошка","ручка","карандаш"],"odd":"кошка"},{"id":"q118","level":3,"type":"semantic","category":"канцелярия","w":["ручка","кошка","линейка","карандаш"],"odd":"кошка"},{"id":"q119","level":3,"type":"semantic","category":"канцелярия","w":["тетрадь","ручка","кошка","ластик"],"odd":"кошка"},{"id":"q120","level":3,"type":"semantic","category":"канцелярия","w":["кошка","тетрадь","линейка","ручка"],"odd":"кошка"},{"id":"q121","level":3,"type":"semantic","category":"вещи для чистки","w":["совок","яблоко","тряпка","швабра"],"odd":"яблоко"},{"id":"q122","level":3,"type":"semantic","category":"вещи для чистки","w":["швабра","щётка","яблоко","совок"],"odd":"яблоко"},{"id":"q123","level":3,"type":"semantic","category":"вещи для чистки","w":["яблоко","совок","швабра","ведро"],"odd":"яблоко"},{"id":"q124","level":3,"type":"semantic","category":"вещи для чистки","w":["швабра","щётка","тряпка","яблоко"],"odd":"яблоко"},{"id":"q125","level":3,"type":"semantic","category":"вещи для чистки","w":["яблоко","швабра","тряпка","ведро"],"odd":"яблоко"},{"id":"q126","level":3,"type":"semantic","category":"вещи для света","w":["свеча","линза","лампа","яблоко"],"odd":"яблоко"},{"id":"q127","level":3,"type":"semantic","category":"вещи для света","w":["лампа","гирлянда","линза","яблоко"],"odd":"яблоко"},{"id":"q128","level":3,"type":"semantic","category":"вещи для света","w":["линза","лампа","фонарь","яблоко"],"odd":"яблоко"},{"id":"q129","level":3,"type":"semantic","category":"вещи для света","w":["лампа","свеча","яблоко","гирлянда"],"odd":"яблоко"},{"id":"q130","level":3,"type":"semantic","category":"вещи для света","w":["свеча","лампа","фонарь","яблоко"],"odd":"яблоко"},{"id":"q131","level":3,"type":"semantic","category":"вещи для звука","w":["динамик","скрипка","яблоко","гитара"],"odd":"яблоко"},{"id":"q132","level":3,"type":"semantic","category":"вещи для звука","w":["гитара","микрофон","яблоко","скрипка"],"odd":"яблоко"},{"id":"q133","level":3,"type":"semantic","category":"вещи для звука","w":["флейта","скрипка","стул","гитара"],"odd":"стул"},{"id":"q134","level":3,"type":"semantic","category":"вещи для звука","w":["яблоко","динамик","микрофон","гитара"],"odd":"яблоко"},{"id":"q135","level":3,"type":"semantic","category":"вещи для звука","w":["флейта","динамик","гитара","яблоко"],"odd":"яблоко"},{"id":"q136","level":3,"type":"semantic","category":"дачный инвентарь","w":["яблоко","лестница","лопатка","секатор"],"odd":"яблоко"},{"id":"q137","level":3,"type":"semantic","category":"дачный инвентарь","w":["банка","секатор","лопатка","яблоко"],"odd":"яблоко"},{"id":"q138","level":3,"type":"semantic","category":"дачный инвентарь","w":["секатор","лопатка","удлинитель","яблоко"],"odd":"яблоко"},{"id":"q139","level":3,"type":"semantic","category":"дачный инвентарь","w":["банка","яблоко","лопатка","лестница"],"odd":"яблоко"},{"id":"q140","level":3,"type":"semantic","category":"дачный инвентарь","w":["лопатка","удлинитель","яблоко","лестница"],"odd":"яблоко"},{"id":"q141","level":3,"type":"semantic","category":"вещи для поездки","w":["рюкзак","сумка","чемодан","яблоко"],"odd":"яблоко"},{"id":"q142","level":3,"type":"semantic","category":"вещи для поездки","w":["папка","рюкзак","яблоко","сумка"],"odd":"яблоко"},{"id":"q143","level":3,"type":"semantic","category":"вещи для поездки","w":["яблоко","сумка","рюкзак","раннец"],"odd":"яблоко"},{"id":"q144","level":3,"type":"semantic","category":"вещи для поездки","w":["чемодан","сумка","папка","яблоко"],"odd":"яблоко"},{"id":"q145","level":3,"type":"semantic","category":"вещи для поездки","w":["чемодан","сумка","раннец","яблоко"],"odd":"яблоко"},{"id":"q146","level":3,"type":"semantic","category":"садовый инвентарь","w":["секатор","грабли","лопата","яблоко"],"odd":"яблоко"},{"id":"q147","level":3,"type":"semantic","category":"садовый инвентарь","w":["лопата","горшок","яблоко","секатор"],"odd":"яблоко"},{"id":"q148","level":3,"type":"semantic","category":"садовый инвентарь","w":["лопата","секатор","яблоко","мульча"],"odd":"яблоко"},{"id":"q149","level":3,"type":"semantic","category":"садовый инвентарь","w":["горшок","лопата","грабли","яблоко"],"odd":"яблоко"},{"id":"q150","level":3,"type":"semantic","category":"садовый инвентарь","w":["грабли","мульча","лопата","яблоко"],"odd":"яблоко"},{"id":"q151","level":4,"type":"functional","category":"едят ложкой","w":["нож","каша","суп","борщ"],"odd":"нож"},{"id":"q152","level":4,"type":"functional","category":"едят ложкой","w":["пюре","борщ","суп","нож"],"odd":"нож"},{"id":"q153","level":4,"type":"functional","category":"едят ложкой","w":["нож","борщ","рагу","суп"],"odd":"нож"},{"id":"q154","level":4,"type":"functional","category":"едят ложкой","w":["нож","суп","пюре","каша"],"odd":"нож"},{"id":"q155","level":4,"type":"functional","category":"едят ложкой","w":["каша","нож","рагу","суп"],"odd":"нож"},{"id":"q156","level":4,"type":"functional","category":"носят на голове","w":["шарф","шапка","кепка","тарелка"],"odd":"тарелка"},{"id":"q157","level":4,"type":"functional","category":"носят на голове","w":["тарелка","шарф","бант","шапка"],"odd":"тарелка"},{"id":"q158","level":4,"type":"functional","category":"носят на голове","w":["повязка","шарф","тарелка","шапка"],"odd":"тарелка"},{"id":"q159","level":4,"type":"functional","category":"носят на голове","w":["шапка","тарелка","бант","кепка"],"odd":"тарелка"},{"id":"q160","level":4,"type":"functional","category":"носят на голове","w":["повязка","тарелка","шапка","кепка"],"odd":"тарелка"},{"id":"q161","level":4,"type":"functional","category":"на чём сидят","w":["тарелка","кресло","диван","стул"],"odd":"тарелка"},{"id":"q162","level":4,"type":"functional","category":"на чём сидят","w":["кресло","стул","тарелка","табурет"],"odd":"тарелка"},{"id":"q163","level":4,"type":"functional","category":"на чём сидят","w":["стул","кресло","тарелка","лавка"],"odd":"тарелка"},{"id":"q164","level":4,"type":"functional","category":"на чём сидят","w":["табурет","стул","диван","тарелка"],"odd":"тарелка"},{"id":"q165","level":4,"type":"functional","category":"на чём сидят","w":["диван","тарелка","стул","лавка"],"odd":"тарелка"},{"id":"q166","level":4,"type":"functional","category":"чем пишут","w":["ручка","тарелка","карандаш","фломастер"],"odd":"тарелка"},{"id":"q167","level":4,"type":"functional","category":"чем пишут","w":["перо","тарелка","карандаш","ручка"],"odd":"тарелка"},{"id":"q168","level":4,"type":"functional","category":"чем пишут","w":["карандаш","мел","ручка","тарелка"],"odd":"тарелка"},{"id":"q169","level":4,"type":"functional","category":"чем пишут","w":["фломастер","перо","тарелка","ручка"],"odd":"тарелка"},{"id":"q170","level":4,"type":"functional","category":"чем пишут","w":["ручка","мел","тарелка","фломастер"],"odd":"тарелка"},{"id":"q171","level":4,"type":"functional","category":"что пьют","w":["хлеб","кофе","сок","чай"],"odd":"хлеб"},{"id":"q172","level":4,"type":"functional","category":"что пьют","w":["хлеб","молоко","чай","кофе"],"odd":"хлеб"},{"id":"q173","level":4,"type":"functional","category":"что пьют","w":["хлеб","вода","чай","кофе"],"odd":"хлеб"},{"id":"q174","level":4,"type":"functional","category":"что пьют","w":["молоко","сок","хлеб","чай"],"odd":"хлеб"},{"id":"q175","level":4,"type":"functional","category":"что пьют","w":["вода","чай","сок","хлеб"],"odd":"хлеб"},{"id":"q176","level":4,"type":"functional","category":"для резки","w":["пила","ножницы","чашка","нож"],"odd":"чашка"},{"id":"q177","level":4,"type":"functional","category":"для резки","w":["пила","чашка","нож","бензопила"],"odd":"чашка"},{"id":"q178","level":4,"type":"functional","category":"для резки","w":["пила","секатор","чашка","нож"],"odd":"чашка"},{"id":"q179","level":4,"type":"functional","category":"для резки","w":["нож","ножницы","чашка","бензопила"],"odd":"чашка"},{"id":"q180","level":4,"type":"functional","category":"для резки","w":["чашка","нож","ножницы","секатор"],"odd":"чашка"},{"id":"q181","level":4,"type":"functional","category":"для чистки","w":["швабра","щётка","тарелка","тряпка"],"odd":"тарелка"},{"id":"q182","level":4,"type":"functional","category":"для чистки","w":["щётка","тряпка","совок","тарелка"],"odd":"тарелка"},{"id":"q183","level":4,"type":"functional","category":"для чистки","w":["губка","тряпка","тарелка","щётка"],"odd":"тарелка"},{"id":"q184","level":4,"type":"functional","category":"для чистки","w":["щётка","совок","тарелка","швабра"],"odd":"тарелка"},{"id":"q185","level":4,"type":"functional","category":"для чистки","w":["тарелка","щётка","швабра","губка"],"odd":"тарелка"},{"id":"q186","level":4,"type":"functional","category":"для света","w":["фонарь","свеча","лампа","тарелка"],"odd":"тарелка"},{"id":"q187","level":4,"type":"functional","category":"для света","w":["свеча","тарелка","гирлянда","лампа"],"odd":"тарелка"},{"id":"q188","level":4,"type":"functional","category":"для света","w":["свеча","линза","лампа","тарелка"],"odd":"тарелка"},{"id":"q189","level":4,"type":"functional","category":"для света","w":["гирлянда","фонарь","тарелка","лампа"],"odd":"тарелка"},{"id":"q190","level":4,"type":"functional","category":"для света","w":["фонарь","линза","тарелка","лампа"],"odd":"тарелка"},{"id":"q191","level":4,"type":"functional","category":"для звука","w":["тарелка","скрипка","динамик","гитара"],"odd":"тарелка"},{"id":"q192","level":4,"type":"functional","category":"для звука","w":["гитара","скрипка","тарелка","микрофон"],"odd":"тарелка"},{"id":"q193","level":4,"type":"functional","category":"для звука","w":["скрипка","флейта","тарелка","гитара"],"odd":"тарелка"},{"id":"q194","level":4,"type":"functional","category":"для звука","w":["тарелка","динамик","микрофон","гитара"],"odd":"тарелка"},{"id":"q195","level":4,"type":"functional","category":"для звука","w":["гитара","динамик","флейта","тарелка"],"odd":"тарелка"},{"id":"q196","level":4,"type":"functional","category":"для счёта","w":["кубик","фишка","тарелка","палочка"],"odd":"тарелка"},{"id":"q197","level":4,"type":"functional","category":"для счёта","w":["фишка","карточка","палочка","тарелка"],"odd":"тарелка"},{"id":"q198","level":4,"type":"functional","category":"для счёта","w":["домино","палочка","фишка","тарелка"],"odd":"тарелка"},{"id":"q199","level":4,"type":"functional","category":"для счёта","w":["карточка","кубик","тарелка","палочка"],"odd":"тарелка"},{"id":"q200","level":4,"type":"functional","category":"для счёта","w":["тарелка","палочка","домино","кубик"],"odd":"тарелка"},{"id":"q201","level":5,"type":"structural","category":"начинаются с К","w":["кран","кот","дом","книга"],"odd":"дом"},{"id":"q202","level":5,"type":"structural","category":"начинаются с К","w":["кольцо","кран","дом","кот"],"odd":"дом"},{"id":"q203","level":5,"type":"structural","category":"начинаются с К","w":["конец","кран","кот","дом"],"odd":"дом"},{"id":"q204","level":5,"type":"structural","category":"начинаются с К","w":["книга","кот","дом","кольцо"],"odd":"дом"},{"id":"q205","level":5,"type":"structural","category":"начинаются с К","w":["книга","кот","конец","дом"],"odd":"дом"},{"id":"q206","level":5,"type":"structural","category":"один слог","w":["кран","стол","лампа","дом"],"odd":"лампа"},{"id":"q207","level":5,"type":"structural","category":"один слог","w":["стол","лампа","дом","шкаф"],"odd":"лампа"},{"id":"q208","level":5,"type":"structural","category":"один слог","w":["лампа","дом","щит","стол"],"odd":"лампа"},{"id":"q209","level":5,"type":"structural","category":"один слог","w":["лампа","стол","шкаф","кран"],"odd":"лампа"},{"id":"q210","level":5,"type":"structural","category":"один слог","w":["кран","лампа","стол","щит"],"odd":"лампа"},{"id":"q211","level":5,"type":"structural","category":"общий корень","w":["лесной","поле","лес","лесник"],"odd":"поле"},{"id":"q212","level":5,"type":"structural","category":"общий корень","w":["лесной","лес","поле","лесозабор"],"odd":"поле"},{"id":"q213","level":5,"type":"structural","category":"общий корень","w":["поле","лес","лесосед","лесной"],"odd":"поле"},{"id":"q214","level":5,"type":"structural","category":"общий корень","w":["лесозабор","лес","поле","лесник"],"odd":"поле"},{"id":"q215","level":5,"type":"structural","category":"общий корень","w":["лесосед","лесник","поле","лес"],"odd":"поле"},{"id":"q216","level":5,"type":"structural","category":"часть речи","w":["бежать","красивый","прыгать","читать"],"odd":"красивый"},{"id":"q217","level":5,"type":"structural","category":"часть речи","w":["писать","прыгать","красивый","бежать"],"odd":"красивый"},{"id":"q218","level":5,"type":"structural","category":"часть речи","w":["красивый","рисовать","бежать","прыгать"],"odd":"красивый"},{"id":"q219","level":5,"type":"structural","category":"часть речи","w":["читать","писать","бежать","красивый"],"odd":"красивый"},{"id":"q220","level":5,"type":"structural","category":"часть речи","w":["бежать","читать","рисовать","красивый"],"odd":"красивый"},{"id":"q221","level":5,"type":"structural","category":"ь на конце","w":["стол","соль","моль","боль"],"odd":"стол"},{"id":"q222","level":5,"type":"structural","category":"ь на конце","w":["тень","стол","соль","боль"],"odd":"стол"},{"id":"q223","level":5,"type":"structural","category":"ь на конце","w":["песень","соль","стол","боль"],"odd":"стол"},{"id":"q224","level":5,"type":"structural","category":"ь на конце","w":["тень","моль","стол","соль"],"odd":"стол"},{"id":"q225","level":5,"type":"structural","category":"ь на конце","w":["моль","стол","соль","песень"],"odd":"стол"},{"id":"q226","level":5,"type":"structural","category":"заканчиваются на -ик","w":["стол","домик","мальчик","старик"],"odd":"стол"},{"id":"q227","level":5,"type":"structural","category":"заканчиваются на -ик","w":["стол","домик","старик","чудак"],"odd":"стол"},{"id":"q228","level":5,"type":"structural","category":"заканчиваются на -ик","w":["старик","домик","стол","листик"],"odd":"стол"},{"id":"q229","level":5,"type":"structural","category":"заканчиваются на -ик","w":["домик","стол","мальчик","чудак"],"odd":"стол"},{"id":"q230","level":5,"type":"structural","category":"заканчиваются на -ик","w":["мальчик","листик","домик","стол"],"odd":"стол"},{"id":"q231","level":5,"type":"structural","category":"начинаются на гласную","w":["стол","автомобиль","арбуз","огурец"],"odd":"стол"},{"id":"q232","level":5,"type":"structural","category":"начинаются на гласную","w":["автомобиль","электрик","стол","арбуз"],"odd":"стол"},{"id":"q233","level":5,"type":"structural","category":"начинаются на гласную","w":["яблоко","автомобиль","стол","арбуз"],"odd":"стол"},{"id":"q234","level":5,"type":"structural","category":"начинаются на гласную","w":["электрик","стол","огурец","арбуз"],"odd":"стол"},{"id":"q235","level":5,"type":"structural","category":"начинаются на гласную","w":["стол","огурец","арбуз","яблоко"],"odd":"стол"},{"id":"q236","level":5,"type":"structural","category":"заканчиваются на гласную","w":["стол","мама","папа","семья"],"odd":"стол"},{"id":"q237","level":5,"type":"structural","category":"заканчиваются на гласную","w":["мама","кухня","папа","стол"],"odd":"стол"},{"id":"q238","level":5,"type":"structural","category":"заканчиваются на гласную","w":["мама","земля","стол","папа"],"odd":"стол"},{"id":"q239","level":5,"type":"structural","category":"заканчиваются на гласную","w":["стол","семья","кухня","мама"],"odd":"стол"},{"id":"q240","level":5,"type":"structural","category":"заканчиваются на гласную","w":["земля","мама","семья","стол"],"odd":"стол"},{"id":"q241","level":5,"type":"structural","category":"состоят из двух слогов","w":["время","окно","носок","стол"],"odd":"стол"},{"id":"q242","level":5,"type":"structural","category":"состоят из двух слогов","w":["время","окно","стол","поезд"],"odd":"стол"},{"id":"q243","level":5,"type":"structural","category":"состоят из двух слогов","w":["букет","время","окно","стол"],"odd":"стол"},{"id":"q244","level":5,"type":"structural","category":"состоят из двух слогов","w":["время","носок","поезд","стол"],"odd":"стол"},{"id":"q245","level":5,"type":"structural","category":"состоят из двух слогов","w":["стол","носок","букет","время"],"odd":"стол"},{"id":"q246","level":5,"type":"structural","category":"содержат букву ё","w":["шёлк","мёд","ёлка","стол"],"odd":"стол"},{"id":"q247","level":5,"type":"structural","category":"содержат букву ё","w":["мёд","ёлка","стол","берёза"],"odd":"стол"},{"id":"q248","level":5,"type":"structural","category":"содержат букву ё","w":["чёснок","стол","ёлка","мёд"],"odd":"стол"},{"id":"q249","level":5,"type":"structural","category":"содержат букву ё","w":["мёд","берёза","шёлк","стол"],"odd":"стол"},{"id":"q250","level":5,"type":"structural","category":"содержат букву ё","w":["стол","мёд","шёлк","чёснок"],"odd":"стол"}];
+
 (function(){
   'use strict';
 
-  // ── Банк: 20 четвёрок, уровнями от лёгких к абстрактным ─────────────────
-  var BANK = [
-    // уровень 1 — семантические, конкретные
-    { w:["яблоко","банан","апельсин","картофель"], odd:"картофель", cat:"фрукты",       type:"semantic",   level:1 },
-    { w:["молоток","отвёртка","пила","ложка"],      odd:"ложка",     cat:"инструменты",  type:"semantic",   level:1 },
-    { w:["кошка","собака","лиса","стол"],           odd:"стол",      cat:"животные",     type:"semantic",   level:1 },
-    { w:["стул","диван","шкаф","кастрюля"],         odd:"кастрюля",  cat:"мебель",       type:"semantic",   level:1 },
-    { w:["автобус","поезд","трамвай","берёза"],     odd:"берёза",    cat:"транспорт",    type:"semantic",   level:1 },
-    { w:["роза","тюльпан","ромашка","бабочка"],     odd:"бабочка",   cat:"цветы",        type:"semantic",   level:1 },
-    { w:["скрипка","гитара","пианино","книга"],     odd:"книга",     cat:"инструменты",  type:"semantic",   level:1 },
+  // ── Состояние и DOM ─────────────────────────────────────────────────────
+  var wordsEl  = document.getElementById('words');
+  var okNEl    = document.getElementById('okN');
+  var badNEl   = document.getElementById('badN');
+  var timeEl   = document.getElementById('time');
+  var endEl    = document.getElementById('end');
+  var endScore = document.getElementById('endScore');
+  var endMode  = document.getElementById('endMode');
+  var endScoreLabel = document.getElementById('endScoreLabel');
+  var endBest  = document.getElementById('endBest');
+  var endSmall = document.getElementById('endSmall');
+  var endLevels = document.getElementById('endLevels');
+  var startEl  = document.getElementById('start');
+  var playBtn  = document.getElementById('play');
+  var startBestEl = document.getElementById('startBest');
+  var exitBtn  = document.getElementById('exit');
+  var gameEl   = document.getElementById('game');
+  var barFill  = document.getElementById('barFill');
+  var levelBanner = document.getElementById('levelBanner');
+  var levelBannerText = document.getElementById('levelBannerText');
+  var restartEnd = document.getElementById('restartEnd');
+  var exitEnd = document.getElementById('exitEnd');
 
-    // уровень 2 — функциональные
-    { w:["морковь","огурец","свёкла","ботинок"],    odd:"ботинок",   cat:"овощи",        type:"functional", level:2 },
-    { w:["шапка","шарф","перчатки","чайник"],       odd:"чайник",    cat:"одежда",       type:"functional", level:2 },
-    { w:["стул","кресло","диван","тарелка"],        odd:"тарелка",   cat:"на чём сидят", type:"functional", level:2 },
-    { w:["суп","борщ","каша","молоток"],            odd:"молоток",   cat:"едят ложкой",  type:"functional", level:2 },
-    { w:["нож","вилка","ложка","книга"],            odd:"книга",     cat:"столовые приборы", type:"functional", level:2 },
-    { w:["ручка","карандаш","фломастер","тарелка"], odd:"тарелка",   cat:"чем пишут",    type:"functional", level:2 },
-    { w:["молоко","чай","кофе","хлеб"],             odd:"хлеб",      cat:"что пьют",     type:"functional", level:2 },
+  var ROUND_PER_LEVEL = 7;
+  var LEVEL_COUNT = 5;
+  var TOTAL = ROUND_PER_LEVEL * LEVEL_COUNT;
 
-    // уровень 3 — структурные (буква, слоги, рифма, корень, часть речи, ь)
-    { w:["кот","кран","книга","дом"],               odd:"дом",       cat:"начинаются с К", type:"structural", level:3 },
-    { w:["слон","гром","лист","берёза"],            odd:"берёза",    cat:"один слог",    type:"structural", level:3 },
-    { w:["каша","Маша","чаша","окно"],              odd:"окно",      cat:"рифма -аша",   type:"structural", level:3 },
-    { w:["лес","лесной","лесник","поле"],           odd:"поле",      cat:"общий корень", type:"structural", level:3 },
-    { w:["бежать","прыгать","читать","красивый"],   odd:"красивый",  cat:"глаголы",      type:"structural", level:3 },
-    { w:["соль","боль","моль","стол"],              odd:"стол",      cat:"ь на конце",   type:"structural", level:3 }
-  ];
+  var SEEN_KEY = 'odd-one-out-seen-v2';
+  var BEST_TIME_KEY = 'odd-one-out-best-time-v1';
+  var LS_KEY = 'odd-one-out-best-v1';
 
-  // ── Палитры: пастельные оттенки, переключаются шкалой на старте ──────────
+  var bankByLevel = {};
+  BANK.forEach(function(q){ (bankByLevel[q.level] = bankByLevel[q.level] || []).push(q); });
+
+  var deck = [], idx = 0, okCount = 0, badCount = 0, completed = 0;
+  var completedByLevel = [0, 0, 0, 0, 0];
+  var streak = 0, bestStreak = 0;
+  var locked = false, current = null, sessionId = 0;
+  var startTime = 0, elapsedMs = 0, timerId = null, stopwatchStarted = false;
+
+  // ── Хранилище: рекорды и история показанных ─────────────────────────────
+  function loadBest(){ try { return parseInt(localStorage.getItem(LS_KEY) || '0', 10) || 0; } catch(e){ return 0; } }
+  function saveBest(v){ try { localStorage.setItem(LS_KEY, String(v)); } catch(e){} }
+  function loadBestTime(){ try { return parseInt(localStorage.getItem(BEST_TIME_KEY) || '0', 10) || 0; } catch(e){ return 0; } }
+  function saveBestTime(v){ try { localStorage.setItem(BEST_TIME_KEY, String(v)); } catch(e){} }
+
+  function loadSeen(){
+    try { return JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {}; }
+    catch(e){ return {}; }
+  }
+  function saveSeen(o){ try { localStorage.setItem(SEEN_KEY, JSON.stringify(o)); } catch(e){} }
+  function markSeen(level, id){
+    var s = loadSeen();
+    s[level] = s[level] || [];
+    if (s[level].indexOf(id) < 0) s[level].push(id);
+    saveSeen(s);
+  }
+  function getSeen(level){
+    var s = loadSeen();
+    return s[level] || [];
+  }
+
+  // ── Утилиты ─────────────────────────────────────────────────────────────
+  function shuffle(a){
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function formatTime(ms){
+    var total = Math.max(0, Math.floor(ms / 1000));
+    return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
+  }
+
+  // ── Секундомер ──────────────────────────────────────────────────────────
+  function updateTime(){
+    var total = stopwatchStarted ? (Date.now() - startTime) : elapsedMs;
+    timeEl.textContent = formatTime(total);
+  }
+  function startTimer(){
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    startTime = Date.now();
+    elapsedMs = 0;
+    stopwatchStarted = true;
+    updateTime();
+    timerId = setInterval(updateTime, 250);
+  }
+  function stopTimer(){
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    if (stopwatchStarted) {
+      elapsedMs = Date.now() - startTime;
+      stopwatchStarted = false;
+    }
+    updateTime();
+  }
+  function resetTimer(){
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    startTime = 0;
+    elapsedMs = 0;
+    stopwatchStarted = false;
+    updateTime();
+  }
+
+  // ── Палитры и оттенок фона ──────────────────────────────────────────────
   var PALETTES = [
     { id:'terra',    bg:['#F4C7A4','#E9B08A','#DC9A72'], accent:'#E07B4C', accentHi:'#F59F78', accentEdge:'#B75B2F', accentDeep:'#9E4A22',
       ink:'#4A2E20', inkSoft:'#7C5B47', inkAccent:'#B9542A', sh:'122,63,30',
@@ -361,18 +469,15 @@
     var c = hexToHsl(hex);
     return hslToHex(c[0] + deg, c[1], c[2]);
   }
-
-  // оттенок фона по уровню: 1 — базовый тон палитры, 2 — чуть теплее, 3 — чуть глубже
   function applyLevelTint(level){
     curLevel = level;
     var p = PALETTES[palIdx];
-    var shift = level === 2 ? 4 : (level === 3 ? -6 : 0);
+    var shift = level === 2 ? 4 : (level >= 3 ? -6 : 0);
     var r = document.documentElement.style;
     r.setProperty('--bg-top', shiftHue(p.bg[0], shift));
     r.setProperty('--bg-mid', shiftHue(p.bg[1], shift));
     r.setProperty('--bg-bot', shiftHue(p.bg[2], shift));
   }
-
   function applyPalette(i){
     palIdx = ((i % PALETTES.length) + PALETTES.length) % PALETTES.length;
     var p = PALETTES[palIdx];
@@ -394,7 +499,7 @@
     if (!palDragging) placeKnob();
   }
 
-  // ── Шкала-переключатель оттенков на стартовом экране ─────────────────────
+  // ── Шкала оттенков ─────────────────────────────────────────────────────
   var palEl = document.getElementById('palette');
   var knobEl = document.getElementById('paletteKnob');
   var PAL_PAD = 22;
@@ -418,7 +523,6 @@
     palEl.addEventListener('pointerdown', function(e){
       palDragging = true;
       try { palEl.setPointerCapture(e.pointerId); } catch(err){}
-      knobEl.style.transition = 'none';
       palMoveTo(e.clientX - palEl.getBoundingClientRect().left);
       e.preventDefault();
     });
@@ -436,20 +540,7 @@
     window.addEventListener('resize', function(){ placeKnob(); });
   }
 
-  var LS_KEY = 'odd-one-out-best-v1';
-
-  function loadBest(){ try { return parseInt(localStorage.getItem(LS_KEY) || '0', 10) || 0; } catch(e){ return 0; } }
-  function saveBest(v){ try { localStorage.setItem(LS_KEY, String(v)); } catch(e){} }
-
-  function shuffle(a){
-    for (var i = a.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var t = a[i]; a[i] = a[j]; a[j] = t;
-    }
-    return a;
-  }
-
-  // ── Звук (Web Audio, синтез на лету) и вибрация ──────────────────────────
+  // ── Звук и вибрация ────────────────────────────────────────────────────
   var ac = null;
   function getAudio(){
     if (!ac) {
@@ -475,7 +566,6 @@
     o.connect(g).connect(c.destination);
     o.start(t); o.stop(t + 0.05);
   }
-
   function soundBad(){
     var c = getAudio(); if (!c) return;
     var t = c.currentTime;
@@ -489,7 +579,6 @@
     o.connect(g).connect(c.destination);
     o.start(t); o.stop(t + 0.085);
   }
-
   function soundWin(){
     var c = getAudio(); if (!c) return;
     var t = c.currentTime;
@@ -506,59 +595,43 @@
       o.start(t0); o.stop(t0 + 0.34);
     }
   }
-
   function buzz(ms){ if (navigator.vibrate) { try { navigator.vibrate(ms); } catch(e){} } }
 
-  // ── Состояние ────────────────────────────────────────────────────────────
-  var wordsEl  = document.getElementById('words');
-  var okNEl    = document.getElementById('okN');
-  var badNEl   = document.getElementById('badN');
-  var endEl    = document.getElementById('end');
-  var endScore = document.getElementById('endScore');
-  var endBest  = document.getElementById('endBest');
-  var endSmall = document.getElementById('endSmall');
-  var startEl  = document.getElementById('start');
-  var playBtn  = document.getElementById('play');
-  var startBestEl = document.getElementById('startBest');
-  var exitBtn  = document.getElementById('exit');
-  var gameEl   = document.getElementById('game');
-  var barFill  = document.getElementById('barFill');
-
-  var deck = [], idx = 0, okCount = 0, badCount = 0;
-  var streak = 0, bestStreak = 0;
-  var locked = false, current = null, endArmed = false;
-  var sessionId = 0;
-
-  var ROUND_LEN = 10;   // длина раунда; временно 10 для проверки, в финале — 20
-
+  // ── Дек: 7 из каждого уровня, сначала непоказанные ──────────────────────
   function buildDeck(){
-    var levels = {};
-    BANK.forEach(function(q){ (levels[q.level] = levels[q.level] || []).push(q); });
-    var keys = Object.keys(levels).map(Number).sort(function(a,b){ return a - b; });
-    var total = 0;
-    keys.forEach(function(lv){ total += levels[lv].length; });
-    var take = Math.min(ROUND_LEN, total);
-    var out = [], acc = 0, prev = 0;
-    keys.forEach(function(lv){
-      acc += levels[lv].length;
-      var target = Math.round(take * acc / total);
-      var quota = Math.max(0, Math.min(target - prev, levels[lv].length));
-      prev = target;
-      out = out.concat(shuffle(levels[lv].slice()).slice(0, quota));
-    });
+    var out = [];
+    for (var lvl = 1; lvl <= LEVEL_COUNT; lvl++) {
+      var pool = bankByLevel[lvl] || [];
+      if (!pool.length) continue;
+      var seen = getSeen(lvl);
+      var seenSet = {};
+      seen.forEach(function(id){ seenSet[id] = 1; });
+      var unseen = pool.filter(function(q){ return !seenSet[q.id]; });
+      unseen = shuffle(unseen);
+      var chosen = unseen.slice(0, ROUND_PER_LEVEL);
+      if (chosen.length < ROUND_PER_LEVEL) {
+        var rest = shuffle(pool.filter(function(q){ return chosen.indexOf(q) < 0; }));
+        chosen = chosen.concat(rest.slice(0, ROUND_PER_LEVEL - chosen.length));
+      }
+      out = out.concat(shuffle(chosen));
+    }
     return out;
   }
 
+  // ── Экраны и отображение ────────────────────────────────────────────────
   function updateHud(){ okNEl.textContent = okCount; badNEl.textContent = badCount; }
   function updateBar(pct){ barFill.style.width = pct + '%'; }
 
   function renderQuartet(){
     var q = deck[idx];
+    markSeen(q.level, q.id);
     applyLevelTint(q.level);
-    updateBar(Math.round(idx / deck.length * 100));
+    updateBar((idx % ROUND_PER_LEVEL) / ROUND_PER_LEVEL * 100);
     var words = shuffle(q.w.slice());
-    current = { words: words, oddIndex: words.indexOf(q.odd) };
-    wordsEl.innerHTML = '';
+    current = { q: q, words: words, oddIndex: words.indexOf(q.odd) };
+    wordsEl.classList.remove('dim');
+        wordsEl.style.opacity = '';
+        wordsEl.innerHTML = '';
     words.forEach(function(w, i){
       var b = document.createElement('button');
       b.type = 'button';
@@ -582,20 +655,45 @@
   function hit(btn){
     locked = true;
     var s = sessionId;
-    okCount++; streak++;
+    var q = current.q;
+    okCount++; completed++; completedByLevel[q.level - 1]++;
+    streak++;
     if (streak > bestStreak) bestStreak = streak;
     updateHud();
-    // звук и вибрация — в одном вызове, без await
+
     soundOk(); buzz(10);
     btn.classList.add('ok');
     setTimeout(function(){ if (s !== sessionId) return; btn.classList.add('out'); }, 85);
+
+    var isLevelEnd = (idx % ROUND_PER_LEVEL === ROUND_PER_LEVEL - 1);
+    var isLast = (idx === deck.length - 1);
+
     setTimeout(function(){
       if (s !== sessionId) return;
-      idx++;
-      if (idx >= deck.length) { showEnd(); locked = false; return; }
-      renderQuartet();
-      locked = false;
-    }, 150);
+      if (isLast) {
+        updateBar(100);
+        showEnd(true);
+        return;
+      }
+      if (isLevelEnd) {
+        updateBar(100);
+        wordsEl.classList.add('dim');
+        wordsEl.style.opacity = '0.12';
+        showLevelBanner(q.level + 1);
+        setTimeout(function(){
+          if (s !== sessionId) return;
+          hideLevelBanner();
+          wordsEl.classList.remove('dim');
+          idx++;
+          renderQuartet();
+          locked = false;
+        }, 500);
+      } else {
+        idx++;
+        renderQuartet();
+        locked = false;
+      }
+    }, isLevelEnd ? 450 : 150);
   }
 
   function miss(btn){
@@ -605,59 +703,72 @@
     btn.classList.add('bad');
   }
 
-  function showEnd(){
-    updateBar(100);
-    soundWin();
-    var prev = loadBest();
-    var record = bestStreak > prev;
-    if (record) saveBest(bestStreak);
-    endScore.textContent = bestStreak;
-    endBest.textContent = 'Лучший результат: ' + Math.max(prev, bestStreak);
-    endBest.classList.toggle('rec', record);
-    endSmall.textContent = 'верно ' + okCount + ' · неверно ' + badCount;
-    endEl.hidden = false;
-    void endEl.offsetWidth;            // запустить переход прозрачности
+  function showLevelBanner(n){
+    levelBannerText.textContent = 'Уровень ' + n;
+    levelBanner.hidden = false;
+    void levelBanner.offsetWidth;
+    levelBanner.classList.add('showing');
+  }
+  function hideLevelBanner(){
+    levelBanner.classList.remove('showing');
+    setTimeout(function(){ levelBanner.hidden = true; }, 180);
+  }
+
+  function showEnd(full){
+    stopTimer();
+    var totalMs = elapsedMs;
+    var totalSec = Math.floor(totalMs / 1000);
+    var bestTime = loadBestTime();
+    var isRecord = full && (bestTime === 0 || totalSec < bestTime);
+    if (isRecord) { saveBestTime(totalSec); bestTime = totalSec; }
+
+    var prevBest = loadBest();
+    if (bestStreak > prevBest) saveBest(bestStreak);
+
+    endMode.textContent = full ? 'Игра пройдена' : 'Игра остановлена';
+    endScore.textContent = String(completed);
+    endScoreLabel.textContent = 'пройдено из ' + TOTAL;
+    endBest.textContent = 'Лучшая серия: ' + bestStreak +
+      ' · Лучшее время: ' + formatTime(bestTime * 1000) +
+      (isRecord ? ' · новый рекорд!' : (!full ? ' · время без рекорда' : ''));
+    endSmall.textContent = 'верно ' + okCount + ' · неверно ' + badCount +
+      ' · осталось ' + (TOTAL - completed);
+
+    endLevels.innerHTML = '';
+    for (var l = 1; l <= LEVEL_COUNT; l++) {
+      var span = document.createElement('span');
+      span.textContent = l + ' · ' + completedByLevel[l - 1] + '/' + ROUND_PER_LEVEL;
+      endLevels.appendChild(span);
+    }
+
+    if (full) soundWin();
+
+        gameEl.hidden = true;
+        endEl.hidden = false;
+    void endEl.offsetWidth;
     endEl.classList.add('showing');
-    endArmed = false;
-    setTimeout(function(){ endArmed = true; }, 450);
   }
 
-  function restart(){
-    sessionId++;
-    endEl.classList.remove('showing');
-    setTimeout(function(){ endEl.hidden = true; }, 220);
-    gameEl.hidden = false;
-    deck = buildDeck(); idx = 0;
-    okCount = 0; badCount = 0; streak = 0; bestStreak = 0;
-    locked = false;
-    updateHud();
-    renderQuartet();
-  }
-
-  endEl.addEventListener('pointerdown', function(e){
-    if (!endArmed) return;
-    e.preventDefault();
-    restart();
-  });
-
-  // ── Стартовый экран и кнопка «Выйти» ────────────────────────────────────
   function showStart(){
     sessionId++;
-    var best = loadBest();
-    startBestEl.hidden = best <= 0;
-    startBestEl.textContent = 'Лучший результат: ' + best;
-    gameEl.hidden = true;
+    stopTimer();
+    levelBanner.classList.remove('showing');
+    setTimeout(function(){ levelBanner.hidden = true; }, 180);
     endEl.classList.remove('showing');
-    endEl.hidden = true;
-    okCount = 0; badCount = 0; streak = 0; bestStreak = 0; locked = false;
-    updateHud();
-    updateBar(0);
-    wordsEl.innerHTML = '';
-    applyLevelTint(1);
+    setTimeout(function(){ endEl.hidden = true; }, 220);
+    gameEl.hidden = true;
     startEl.hidden = false;
     void startEl.offsetWidth;
     startEl.classList.add('showing');
-    placeKnob();
+
+    okCount = 0; badCount = 0; completed = 0;
+    completedByLevel = [0, 0, 0, 0, 0];
+    streak = 0; bestStreak = 0; locked = false; idx = 0; deck = []; current = null;
+    updateHud(); updateBar(0); resetTimer();
+
+    var best = loadBest();
+    startBestEl.hidden = best <= 0;
+    startBestEl.textContent = 'Лучший результат: ' + best;
   }
 
   function startGame(){
@@ -665,36 +776,32 @@
     startEl.classList.remove('showing');
     setTimeout(function(){ startEl.hidden = true; }, 220);
     gameEl.hidden = false;
-    deck = buildDeck(); idx = 0;
-    okCount = 0; badCount = 0; streak = 0; bestStreak = 0; locked = false;
-    updateHud();
+        endEl.classList.remove('showing');
+        setTimeout(function(){ endEl.hidden = true; }, 220);
+        levelBanner.classList.remove('showing');
+        setTimeout(function(){ levelBanner.hidden = true; }, 180);
+        deck = buildDeck();
+    idx = 0; okCount = 0; badCount = 0; completed = 0;
+    completedByLevel = [0, 0, 0, 0, 0];
+    streak = 0; bestStreak = 0; locked = false; current = null;
+    updateHud(); updateBar(0);
+    resetTimer();
     renderQuartet();
+    startTimer();
   }
 
-  function exitToStart(){
-    var prev = loadBest();
-    if (bestStreak > prev) saveBest(bestStreak);
-    showStart();
-  }
-
+  // ── События ─────────────────────────────────────────────────────────────
   playBtn.addEventListener('pointerdown', function(e){ e.preventDefault(); soundOk(); buzz(10); startGame(); });
-  var exitEndBtn = document.getElementById('exitEnd');
-  function onExit(e){
-    e.preventDefault();
-    e.stopPropagation();                       // чтобы тап по «Выйти» не запустил рестарт с экрана конца
-    if (e.currentTarget === exitEndBtn && !endArmed) return;
-    exitToStart();
-  }
-  exitBtn.addEventListener('pointerdown', onExit);
-  exitEndBtn.addEventListener('pointerdown', onExit);
+  exitBtn.addEventListener('pointerdown', function(e){ e.preventDefault(); e.stopPropagation(); showEnd(false); });
+  restartEnd.addEventListener('pointerdown', function(e){ e.preventDefault(); e.stopPropagation(); startGame(); });
+  exitEnd.addEventListener('pointerdown', function(e){ e.preventDefault(); e.stopPropagation(); showStart(); });
 
   // ── Старт ───────────────────────────────────────────────────────────────
-  getAudio();          // прогрев AudioContext, чтобы первый тап не тормозил
+  getAudio();
   applyPalette(palIdx);
-  deck = buildDeck();
-  updateHud();
   showStart();
 })();
+
 </script>
 </body>
 </html>
